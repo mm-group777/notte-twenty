@@ -68,14 +68,15 @@ export class InboxThreadBulkActionResolver {
         assertValidInboxSnoozeTimeOrThrow({ action, snoozedUntil });
 
         if (target === InboxActionTarget.CHANNEL) {
-          await this.triageService.applyToChannelCopies({
+          const updatedCount = await this.triageService.applyToChannelCopies({
             authContext,
             threadIds,
             action,
             snoozedUntil,
+            shouldSkipIneligibleThreads: true,
           });
 
-          return 0;
+          return threadIds.length - updatedCount;
         }
 
         const participants = await this.triageService.updateInboxState({
@@ -94,7 +95,7 @@ export class InboxThreadBulkActionResolver {
   @Mutation(() => Int, {
     description: 'Assigns matching threads and returns the number skipped.',
   })
-  async assignAgentChatThreadsByFilter(
+  async assignInboxThreadsByFilter(
     @Args('filter', { type: () => GraphQLJSON })
     filter: Partial<ObjectRecordFilter>,
     @Args('assigneeWorkspaceMemberId', {

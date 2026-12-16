@@ -2671,7 +2671,7 @@ export interface Mutation {
     archiveInboxThread: Scalars['Boolean']
     assignAgentChatThread: Scalars['Boolean']
     /** Assigns matching threads and returns the number skipped. */
-    assignAgentChatThreadsByFilter: Scalars['Int']
+    assignInboxThreadsByFilter: Scalars['Int']
     assignRoleToAgent: Scalars['Boolean']
     assignRoleToApiKey: Scalars['Boolean']
     attachRecordToInboxThread: Scalars['Boolean']
@@ -7936,7 +7936,7 @@ export interface MutationGenqlSelection{
     archiveInboxThread?: { __args: {input: ArchiveInboxThreadInput} }
     assignAgentChatThread?: { __args: {assigneeWorkspaceMemberId?: (Scalars['UUID'] | null), threadId: Scalars['UUID']} }
     /** Assigns matching threads and returns the number skipped. */
-    assignAgentChatThreadsByFilter?: { __args: {assigneeWorkspaceMemberId?: (Scalars['UUID'] | null), filter: Scalars['JSON']} }
+    assignInboxThreadsByFilter?: { __args: {assigneeWorkspaceMemberId?: (Scalars['UUID'] | null), filter: Scalars['JSON']} }
     assignRoleToAgent?: { __args: {agentId: Scalars['UUID'], roleId: Scalars['UUID']} }
     assignRoleToApiKey?: { __args: {apiKeyId: Scalars['UUID'], roleId: Scalars['UUID']} }
     attachRecordToInboxThread?: { __args: {input: InboxThreadRecordInput} }
