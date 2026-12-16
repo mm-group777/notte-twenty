@@ -7891,7 +7891,7 @@ export default {
                     ]
                 }
             ],
-            "assignAgentChatThreadsByFilter": [
+            "assignInboxThreadsByFilter": [
                 2,
                 {
                     "assigneeWorkspaceMemberId": [

@@ -10,7 +10,7 @@ import { getInboxThreadActionResultOrThrow } from '@/ai-chat/threads/utils/getIn
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import {
   AssignAgentChatThreadDocument,
-  AssignAgentChatThreadsByFilterDocument,
+  AssignInboxThreadsByFilterDocument,
 } from '~/generated-metadata/graphql';
 
 export const useAssignAiChatThreads = () => {
@@ -30,7 +30,7 @@ export const useAssignAiChatThreads = () => {
       if (isDefined(filter)) {
         try {
           const { data } = await apolloClient.mutate({
-            mutation: AssignAgentChatThreadsByFilterDocument,
+            mutation: AssignInboxThreadsByFilterDocument,
             variables: { filter, assigneeWorkspaceMemberId },
           });
           const skippedCount = getInboxThreadActionResultOrThrow(data);

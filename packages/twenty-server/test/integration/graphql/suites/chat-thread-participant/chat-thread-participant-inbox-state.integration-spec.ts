@@ -1,3 +1,8 @@
+import {
+  readChannelState,
+  setUpChatChannelTests,
+  waitForChatAccessRuleSync,
+} from 'test/integration/graphql/suites/chat-channel/utils/chat-channel-test.util';
 import { assertGraphQLSuccessfulResponse } from 'test/integration/graphql/utils/graphql-test-assertions.util';
 import { ARCHIVE_INBOX_THREADS_BY_FILTER } from 'test/integration/graphql/suites/chat-thread-participant/utils/archive-inbox-threads-by-filter-mutation.constant';
 import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
@@ -7,6 +12,7 @@ import { type InboxThreadParticipantService } from 'src/engine/metadata-modules/
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
 import {
+  addParticipants,
   setUpChatThreadParticipantTests,
   SCHEMA,
   buildFutureSnoozedUntil,
@@ -116,6 +122,53 @@ describe('Chat thread participant inbox state through the authenticated API', ()
     });
     expect(await findMyParticipant(sharedId)).toMatchObject({
       archivedAt: null,
+    });
+  });
+
+  describe('Filtered channel actions', () => {
+    const {
+      createChannel,
+      createThreadInChannel,
+      closeMemberAllChannelsAccess,
+    } = setUpChatChannelTests();
+
+    it('archives writable channel threads and counts skipped read-only and personal threads', async () => {
+      const memberRoleId = await closeMemberAllChannelsAccess();
+      const privateChannelId = await createChannel();
+      const sharedChannelId = await createChannel({ roleIds: [memberRoleId] });
+
+      await waitForChatAccessRuleSync();
+
+      const readOnlyId = await createThreadInChannel(privateChannelId);
+      const writableId = await createThreadInChannel(sharedChannelId);
+      const personalId = await createTestThread();
+
+      await setShareWithJony(readOnlyId, true);
+      await addParticipants({
+        threadId: personalId,
+        workspaceMemberIds: [WORKSPACE_MEMBER_DATA_SEED_IDS.JONY],
+      });
+
+      const response = await makeMetadataApiRequest(
+        {
+          query: ARCHIVE_INBOX_THREADS_BY_FILTER,
+          variables: {
+            target: 'CHANNEL',
+            filter: { id: { in: [readOnlyId, writableId, personalId] } },
+          },
+        },
+        APPLE_JONY_MEMBER_ACCESS_TOKEN,
+      );
+
+      assertGraphQLSuccessfulResponse(response);
+      expect(
+        (await readChannelState(writableId)).channelArchivedAt,
+      ).not.toBeNull();
+      expect((await readChannelState(readOnlyId)).channelArchivedAt).toBeNull();
+      expect(
+        await findMyParticipant(personalId, APPLE_JONY_MEMBER_ACCESS_TOKEN),
+      ).toMatchObject({ archivedAt: null });
+      expect(response.body.data.skippedCount).toBe(2);
     });
   });
 
