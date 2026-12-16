@@ -4,6 +4,7 @@ import { updateLoadedAiChatThreadParticipantRows } from '@/ai-chat/threads/utils
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
 import { applyInboxAction } from 'twenty-shared/ai';
+import { type RecordGqlOperationFilter } from 'twenty-shared/types';
 import { CustomError, isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 import { useToast } from 'twenty-ui/components/feedback';
 
@@ -14,10 +15,13 @@ import {
   aiChatThreadViewVisitFamilyState,
 } from '@/ai-chat/states/view/aiChatThreadViewVisitFamilyState';
 import { aiChatThreadRecordFamilySelector } from '@/ai-chat/threads/states/selectors/aiChatThreadRecordFamilySelector';
+import { getInboxThreadActionResultOrThrow } from '@/ai-chat/threads/utils/getInboxThreadActionResultOrThrow';
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { closeAiChatThreadWebPushNotifications } from '@/ai-chat/threads/utils/closeAiChatThreadWebPushNotifications';
 import {
   AgentChatInboxAction,
+  AgentChatInboxActionTarget,
+  UpdateAgentChatThreadInboxStateByFilterDocument,
   UpdateAgentChatThreadInboxStateDocument,
 } from '~/generated-metadata/graphql';
 import { logError } from '~/utils/logError';
@@ -41,20 +45,27 @@ export const useUpdateAiChatThreadInboxState = () => {
   const updateAiChatThreadInboxState = useCallback(
     async ({
       threadIds,
+      filter,
       action,
       snoozedUntil,
     }: {
       threadIds: string[];
+      filter?: RecordGqlOperationFilter;
       action: AgentChatInboxAction;
       snoozedUntil?: Date;
     }) => {
       const now = new Date();
       const optimisticVisit = OPTIMISTIC_VISIT_BY_ACTION[action];
+      const isFilteredSubscriptionChange =
+        isDefined(filter) &&
+        (action === AgentChatInboxAction.SUBSCRIBE ||
+          action === AgentChatInboxAction.UNSUBSCRIBE);
+      const optimisticThreadIds = isFilteredSubscriptionChange ? [] : threadIds;
       const previousParticipants = store.get(
         aiChatThreadParticipantsState.atom,
       ).rowsByThreadId;
 
-      const visitUpdates = threadIds.map((threadId) => {
+      const visitUpdates = optimisticThreadIds.map((threadId) => {
         const visitAtom = aiChatThreadViewVisitFamilyState.atomFamily({
           threadId,
         });
@@ -101,7 +112,7 @@ export const useUpdateAiChatThreadInboxState = () => {
         updateLoadedAiChatThreadParticipantRows((participants) => {
           const updatedParticipants = { ...participants };
 
-          for (const threadId of threadIds) {
+          for (const threadId of optimisticThreadIds) {
             updatedParticipants[threadId] = {
               ...participants[threadId],
               ...applyInboxAction({
@@ -152,6 +163,21 @@ export const useUpdateAiChatThreadInboxState = () => {
       };
 
       try {
+        if (isDefined(filter)) {
+          const { data } = await client.mutate({
+            mutation: UpdateAgentChatThreadInboxStateByFilterDocument,
+            variables: {
+              filter,
+              action,
+              target: AgentChatInboxActionTarget.PERSONAL,
+              snoozedUntil: snoozedUntil?.toISOString(),
+            },
+          });
+          getInboxThreadActionResultOrThrow(data);
+
+          return;
+        }
+
         const { data } = await client.mutate({
           mutation: UpdateAgentChatThreadInboxStateDocument,
           variables: {
@@ -186,7 +212,7 @@ export const useUpdateAiChatThreadInboxState = () => {
           );
         }
 
-        restoreParticipants(threadIds);
+        restoreParticipants(optimisticThreadIds);
       }
     },
     [client, enqueueToast, store],
