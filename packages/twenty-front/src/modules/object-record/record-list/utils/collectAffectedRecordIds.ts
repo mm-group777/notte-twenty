@@ -21,7 +21,10 @@ export const collectAffectedRecordIds = ({
   events: ObjectRecordEventWithQueryIds[];
   sourceQueryId: string;
   sourceFields: ReadonlySet<string>;
-  subscriptions: (Omit<Subscription, 'filter'> & { queryId: string })[];
+  subscriptions: (Pick<
+    Subscription,
+    'fields' | 'sourceJoinColumns' | 'targetJoinColumns'
+  > & { queryId: string })[];
   idsByColumn: Map<string, Set<string>>;
 }) => {
   const addId = ({ column, id }: { column: string; id: unknown }) => {

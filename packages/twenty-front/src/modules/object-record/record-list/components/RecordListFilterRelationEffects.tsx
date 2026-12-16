@@ -62,36 +62,29 @@ export const RecordListFilterRelationEffects = ({
       void enqueue({
         key: recordIndexId,
         task: async () => {
-          const updates: Promise<unknown>[] = [
+          const recordIndexQueries = [...client.getObservableQueries()].filter(
+            (observableQuery) =>
+              observableQuery.options.context?.recordIndexQuery?.id ===
+              recordIndexId,
+          );
+
+          const results = await Promise.allSettled([
             refetchAggregateQueriesForObjectMetadataItem({
               objectMetadataItem,
             }),
-          ];
-
-          for (const observableQuery of client.getObservableQueries()) {
-            const { recordIndexQuery } = observableQuery.options.context ?? {};
-
-            if (recordIndexQuery?.id !== recordIndexId) {
-              continue;
-            }
-
-            if (recordIndexQuery.type === 'selection-count') {
-              updates.push(observableQuery.refetch());
-              continue;
-            }
-
-            updates.push(
-              updateAffectedRecordListRows({
-                client,
-                observableQuery,
-                objectMetadataItem,
-                objectMetadataItems,
-                idsByColumn,
-              }),
-            );
-          }
-
-          const results = await Promise.allSettled(updates);
+            ...recordIndexQueries.map((observableQuery) =>
+              observableQuery.options.context?.recordIndexQuery.type ===
+              'selection-count'
+                ? observableQuery.refetch()
+                : updateAffectedRecordListRows({
+                    client,
+                    observableQuery,
+                    objectMetadataItem,
+                    objectMetadataItems,
+                    idsByColumn,
+                  }),
+            ),
+          ]);
 
           for (const result of results) {
             if (result.status === 'rejected') {

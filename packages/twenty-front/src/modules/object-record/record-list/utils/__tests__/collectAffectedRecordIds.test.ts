@@ -1,44 +1,29 @@
 import { collectAffectedRecordIds } from '@/object-record/record-list/utils/collectAffectedRecordIds';
-import {
-  DatabaseEventAction,
-  type ObjectRecordEventWithQueryIds,
-} from '~/generated-metadata/graphql';
-
-const subscription = {
-  queryId: 'filtered-people',
-  objectNameSingular: 'person',
-  fields: new Set(['city', 'companyId']),
-  targetJoinColumns: new Set(['companyId']),
-  sourceJoinColumns: new Set<string>(),
-};
-
-const personUpdate = {
-  recordId: 'person',
-  objectNameSingular: 'person',
-  action: DatabaseEventAction.UPDATED,
-  properties: { updatedFields: ['city'], after: { companyId: 'first' } },
-};
-
-const collect = (events: ObjectRecordEventWithQueryIds[]) => {
-  const idsByColumn = new Map<string, Set<string>>();
-
-  collectAffectedRecordIds({
-    events,
-    idsByColumn,
-    sourceQueryId: 'companies',
-    sourceFields: new Set(['updatedAt']),
-    subscriptions: [subscription],
-  });
-
-  return idsByColumn;
-};
+import { DatabaseEventAction } from '~/generated-metadata/graphql';
 
 describe('collectAffectedRecordIds', () => {
-  it('collects both sides of a move, a deletion and a source field change', () => {
-    const queryIds = [subscription.queryId];
+  it('collects the ids each relevant event touches, and nothing else', () => {
+    const queryIds = ['filtered-people'];
+    const personUpdate = {
+      recordId: 'person',
+      objectNameSingular: 'person',
+      action: DatabaseEventAction.UPDATED,
+    };
+    const idsByColumn = new Map<string, Set<string>>();
 
-    expect(
-      collect([
+    collectAffectedRecordIds({
+      idsByColumn,
+      sourceQueryId: 'companies',
+      sourceFields: new Set(['updatedAt']),
+      subscriptions: [
+        {
+          queryId: 'filtered-people',
+          fields: new Set(['city', 'companyId']),
+          targetJoinColumns: new Set(['companyId']),
+          sourceJoinColumns: new Set(['personId']),
+        },
+      ],
+      events: [
         {
           queryIds,
           objectRecordEvent: {
@@ -67,27 +52,34 @@ describe('collectAffectedRecordIds', () => {
             properties: { updatedFields: ['updatedAt'] },
           },
         },
-      ]),
-    ).toEqual(
-      new Map([['id', new Set(['first', 'second', 'third', 'fourth'])]]),
-    );
-  });
-
-  it('ignores unrelated subscriptions and updates to unfiltered fields', () => {
-    expect(
-      collect([
-        { queryIds: ['other'], objectRecordEvent: personUpdate },
         {
-          queryIds: [subscription.queryId],
+          queryIds: ['other'],
+          objectRecordEvent: {
+            ...personUpdate,
+            properties: {
+              updatedFields: ['city'],
+              after: { companyId: 'ignored' },
+            },
+          },
+        },
+        {
+          queryIds,
           objectRecordEvent: {
             ...personUpdate,
             properties: {
               updatedFields: ['name'],
-              after: { companyId: 'first' },
+              after: { companyId: 'ignored' },
             },
           },
         },
-      ]).size,
-    ).toBe(0);
+      ],
+    });
+
+    expect(idsByColumn).toEqual(
+      new Map([
+        ['id', new Set(['first', 'second', 'third', 'fourth'])],
+        ['personId', new Set(['person'])],
+      ]),
+    );
   });
 });

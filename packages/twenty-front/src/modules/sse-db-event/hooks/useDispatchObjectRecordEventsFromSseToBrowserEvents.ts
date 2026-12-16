@@ -6,7 +6,7 @@ import { groupObjectRecordSseEventsByObjectMetadataItemNameSingular } from '@/ss
 import { turnSseObjectRecordEventsToObjectRecordOperationBrowserEvents } from '@/sse-db-event/utils/turnSseObjectRecordEventToObjectRecordOperationBrowserEvent';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
-import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { type ObjectRecordEventWithQueryIds } from '~/generated-metadata/graphql';
 
 export const useDispatchObjectRecordEventsFromSseToBrowserEvents = () => {
@@ -14,10 +14,6 @@ export const useDispatchObjectRecordEventsFromSseToBrowserEvents = () => {
 
   const dispatchObjectRecordEventsFromSseToBrowserEvents = useCallback(
     (objectRecordEventsWithQueryIds: ObjectRecordEventWithQueryIds[]) => {
-      if (!isNonEmptyArray(objectRecordEventsWithQueryIds)) {
-        return;
-      }
-
       dispatchBrowserEvent(
         SSE_OBJECT_RECORD_EVENTS_NAME,
         objectRecordEventsWithQueryIds,
