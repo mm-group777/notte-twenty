@@ -1,3 +1,6 @@
+import { assertGraphQLSuccessfulResponse } from 'test/integration/graphql/utils/graphql-test-assertions.util';
+import { ARCHIVE_INBOX_THREADS_BY_FILTER } from 'test/integration/graphql/suites/chat-thread-participant/utils/archive-inbox-threads-by-filter-mutation.constant';
+import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 import { InboxAction } from 'src/engine/metadata-modules/ai/ai-chat/enums/inbox-action.enum';
 import { type InboxThreadParticipantService } from 'src/engine/metadata-modules/ai/ai-chat/services/inbox-thread-participant.service';
@@ -74,6 +77,46 @@ describe('Chat thread participant inbox state through the authenticated API', ()
         ),
       ),
     );
+  });
+
+  it.each([{ and: [{ or: [] }, {}] }, { and: [null] }, { id: {} }])(
+    'rejects an empty or malformed inbox filter %j',
+    async (filter) => {
+      const response = await makeMetadataApiRequest({
+        query: ARCHIVE_INBOX_THREADS_BY_FILTER,
+        variables: { target: 'PERSONAL', filter },
+      });
+
+      expect(response.body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
+    },
+  );
+
+  it('applies a personal filter only to threads readable by the caller', async () => {
+    const sharedId = await createTestThread();
+    const privateId = await createTestThread();
+
+    await setShareWithJony(sharedId, true);
+
+    const response = await makeMetadataApiRequest(
+      {
+        query: ARCHIVE_INBOX_THREADS_BY_FILTER,
+        variables: {
+          target: 'PERSONAL',
+          filter: { id: { in: [sharedId, privateId] } },
+        },
+      },
+      APPLE_JONY_MEMBER_ACCESS_TOKEN,
+    );
+
+    assertGraphQLSuccessfulResponse(response);
+    expect(
+      await findMyParticipant(sharedId, APPLE_JONY_MEMBER_ACCESS_TOKEN),
+    ).toMatchObject({
+      archivedAt: expect.any(String),
+    });
+    expect(await findMyParticipant(sharedId)).toMatchObject({
+      archivedAt: null,
+    });
   });
 
   it('keeps a shared member state apart from the owner state', async () => {
