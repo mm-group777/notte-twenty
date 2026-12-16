@@ -22,6 +22,25 @@ import { type SettingsRolePermissionsSettingPermission } from '@/settings/roles/
 import { hasAllAccessSwitches } from '@/settings/roles/role-permissions/permission-flags/utils/hasAllAccessSwitches';
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
 import { SettingsFormAiFormType } from '~/generated-metadata/graphql';
+import { type ExcludeLiteral } from '~/types/ExcludeLiteral';
+
+type RoleValueNotFilledByAi =
+  | '__typename'
+  | 'id'
+  | 'universalIdentifier'
+  | 'applicationId'
+  | 'isEditable'
+  | 'areRecordPermissionsEditable'
+  | 'canAccessAllInboxChannels'
+  | 'objectPermissions'
+  | 'fieldPermissions'
+  | 'rowLevelPermissionFieldPermissions'
+  | 'rowLevelPermissionRules'
+  | 'rowLevelPermissionPredicates'
+  | 'rowLevelPermissionPredicateGroups'
+  | 'workspaceMembers'
+  | 'agents'
+  | 'apiKeys';
 
 type PermissionFlagConfig = Pick<
   SettingsRolePermissionsSettingPermission,
@@ -339,7 +358,7 @@ export const buildRoleSettingsFormAiIntegration = ({
           })
         : undefined;
 
-      onUpdate({
+      const roleUpdate = {
         ...(isString(update.label) && { label: update.label }),
         ...(isString(update.icon) && { icon: update.icon }),
         ...(!isUndefined(update.description) && {
@@ -365,7 +384,17 @@ export const buildRoleSettingsFormAiIntegration = ({
           canAccessAllTools: logicUpdate.hasAllAccess,
         }),
         ...(isDefined(permissionFlags) && { permissionFlags }),
-      });
+      };
+
+      onUpdate(
+        roleUpdate satisfies Record<
+          ExcludeLiteral<
+            keyof RoleWithPartialMembers,
+            RoleValueNotFilledByAi | keyof typeof roleUpdate
+          >,
+          unknown
+        >,
+      );
     },
   };
 };
