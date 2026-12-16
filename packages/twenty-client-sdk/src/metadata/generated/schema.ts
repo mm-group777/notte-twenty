@@ -104,6 +104,8 @@ export interface AgentChatEvent {
 
 export type AgentChatInboxAction = 'ARCHIVE' | 'MOVE_TO_INBOX' | 'READ' | 'SNOOZE' | 'SUBSCRIBE' | 'UNREAD' | 'UNSUBSCRIBE'
 
+export type AgentChatInboxActionTarget = 'CHANNEL' | 'PERSONAL'
+
 export interface AgentChatThread {
     contextWindowTokens?: Scalars['Int']
     conversationSize: Scalars['Int']
@@ -2668,6 +2670,8 @@ export interface Mutation {
     approveApplicationPendingPermissions: Application
     archiveInboxThread: Scalars['Boolean']
     assignAgentChatThread: Scalars['Boolean']
+    /** Assigns matching threads and returns the number skipped. */
+    assignAgentChatThreadsByFilter: Scalars['Int']
     assignRoleToAgent: Scalars['Boolean']
     assignRoleToApiKey: Scalars['Boolean']
     attachRecordToInboxThread: Scalars['Boolean']
@@ -2916,6 +2920,8 @@ export interface Mutation {
     updateAgentChatChannel: AgentChatChannel
     updateAgentChatThreadChannelInboxState: Scalars['Boolean']
     updateAgentChatThreadInboxState: AgentChatThreadParticipant[]
+    /** Updates matching threads and returns the number skipped. */
+    updateAgentChatThreadInboxStateByFilter: Scalars['Int']
     updateApiKey?: ApiKey
     updateAppMessageChannel: MessageChannel
     updateApplication: Application
@@ -7929,6 +7935,8 @@ export interface MutationGenqlSelection{
     approveApplicationPendingPermissions?: (ApplicationGenqlSelection & { __args: {applicationId: Scalars['UUID'], applicationVersion: Scalars['String']} })
     archiveInboxThread?: { __args: {input: ArchiveInboxThreadInput} }
     assignAgentChatThread?: { __args: {assigneeWorkspaceMemberId?: (Scalars['UUID'] | null), threadId: Scalars['UUID']} }
+    /** Assigns matching threads and returns the number skipped. */
+    assignAgentChatThreadsByFilter?: { __args: {assigneeWorkspaceMemberId?: (Scalars['UUID'] | null), filter: Scalars['JSON']} }
     assignRoleToAgent?: { __args: {agentId: Scalars['UUID'], roleId: Scalars['UUID']} }
     assignRoleToApiKey?: { __args: {apiKeyId: Scalars['UUID'], roleId: Scalars['UUID']} }
     attachRecordToInboxThread?: { __args: {input: InboxThreadRecordInput} }
@@ -8177,6 +8185,8 @@ export interface MutationGenqlSelection{
     updateAgentChatChannel?: (AgentChatChannelGenqlSelection & { __args: {channelId: Scalars['UUID'], input: UpdateAgentChatChannelInput} })
     updateAgentChatThreadChannelInboxState?: { __args: {action: AgentChatInboxAction, snoozedUntil?: (Scalars['DateTime'] | null), threadIds: Scalars['UUID'][]} }
     updateAgentChatThreadInboxState?: (AgentChatThreadParticipantGenqlSelection & { __args: {action: AgentChatInboxAction, snoozedUntil?: (Scalars['DateTime'] | null), threadIds: Scalars['UUID'][]} })
+    /** Updates matching threads and returns the number skipped. */
+    updateAgentChatThreadInboxStateByFilter?: { __args: {action: AgentChatInboxAction, filter: Scalars['JSON'], snoozedUntil?: (Scalars['DateTime'] | null), target: AgentChatInboxActionTarget} }
     updateApiKey?: (ApiKeyGenqlSelection & { __args: {input: UpdateApiKeyInput} })
     updateAppMessageChannel?: (MessageChannelGenqlSelection & { __args: {input: UpdateAppMessageChannelInput} })
     updateApplication?: (ApplicationGenqlSelection & { __args: {id: Scalars['UUID'], input: UpdateApplicationInput} })
@@ -13926,6 +13936,11 @@ export const enumAgentChatInboxAction = {
    SUBSCRIBE: 'SUBSCRIBE' as const,
    UNREAD: 'UNREAD' as const,
    UNSUBSCRIBE: 'UNSUBSCRIBE' as const
+}
+
+export const enumAgentChatInboxActionTarget = {
+   CHANNEL: 'CHANNEL' as const,
+   PERSONAL: 'PERSONAL' as const
 }
 
 export const enumAgentTurnStatus = {
