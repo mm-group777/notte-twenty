@@ -78,18 +78,22 @@ export const RecordListFilterRelationEffects = ({
             refetchAggregateQueriesForObjectMetadataItem({
               objectMetadataItem,
             }),
-            ...recordIndexQueries.map((observableQuery) =>
-              observableQuery.options.context?.recordIndexQuery.type ===
-              'selection-count'
-                ? observableQuery.refetch()
-                : updateAffectedRecordListRows({
-                    client: apolloCoreClient,
-                    observableQuery,
-                    objectMetadataItem,
-                    objectMetadataItems,
-                    affectedIdsByColumn,
-                  }),
-            ),
+            ...recordIndexQueries.map((observableQuery) => {
+              if (
+                observableQuery.options.context?.recordIndexQuery.type ===
+                'selection-count'
+              ) {
+                return observableQuery.refetch();
+              }
+
+              return updateAffectedRecordListRows({
+                client: apolloCoreClient,
+                observableQuery,
+                objectMetadataItem,
+                objectMetadataItems,
+                affectedIdsByColumn,
+              });
+            }),
           ]);
 
           for (const updateResult of updateResults) {
