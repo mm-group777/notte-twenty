@@ -3,11 +3,13 @@ import { ManagedIframeMediaAccessSessionEffect } from '@/media-access/components
 import { type ManagedIframeElementProps } from '@/media-access/types/ManagedIframeElementProps';
 import { getDelegatedIframeMediaPermission } from '@/media-access/utils/getDelegatedIframeMediaPermission';
 import { isIframeMediaPermissionCovered } from '@/media-access/utils/isIframeMediaPermissionCovered';
+import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import { t } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { Fragment, useCallback, useId, useState } from 'react';
 import { type IframeMediaPermission } from 'twenty-shared/types';
 import { getIframeMediaAllow, isDefined } from 'twenty-shared/utils';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
 type ManagedIframeSessionProps = ManagedIframeElementProps & {
   ownerId: string;
@@ -53,8 +55,15 @@ export const ManagedIframeSession = ({
     useState<HTMLIFrameElement | null>(null);
   const [activatedPermission, setActivatedPermission] =
     useState<IframeMediaPermission | null>(null);
+  // Prototype: an admin already granted this origin, so skip the per-mount confirm.
+  const isAutoActivationEnabled = useIsFeatureEnabled(
+    FeatureFlagKey.IS_FRONT_COMPONENT_DOCK_ENABLED,
+  );
+  const [isStoppedByUser, setIsStoppedByUser] = useState(false);
+  const autoActivatedPermission =
+    isAutoActivationEnabled && !isStoppedByUser ? permission : null;
   const delegatedPermission = getDelegatedIframeMediaPermission({
-    activatedPermission,
+    activatedPermission: activatedPermission ?? autoActivatedPermission,
     permission,
   });
   const isActivated = isDefined(delegatedPermission);
@@ -72,6 +81,7 @@ export const ManagedIframeSession = ({
   const anchorElement = iframeElement ?? nativeIframeElement;
   const handleDeactivate = useCallback(() => {
     setActivatedPermission(null);
+    setIsStoppedByUser(true);
   }, []);
   const handleEnable = () => {
     if (!isDefined(permission)) {
