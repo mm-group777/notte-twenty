@@ -12,12 +12,14 @@ import { useSetAtomComponentFamilyState } from '@/ui/utilities/state/jotai/hooks
 type RecordListRecordsEffectProps = {
   records: ObjectRecord[];
   loading: boolean;
+  hasNextPage: boolean;
   error?: Error;
 };
 
 export const RecordListRecordsEffect = ({
   records,
   loading,
+  hasNextPage,
   error,
 }: RecordListRecordsEffectProps) => {
   const { recordGroupId } = useContext(RecordGroupContext);
@@ -43,9 +45,10 @@ export const RecordListRecordsEffect = ({
     }
 
     setRecordIndexRecordIdsByGroup(records.map((record) => record.id));
-    setEmptyRecordGroupById(records.length === 0);
+    setEmptyRecordGroupById(records.length === 0 && !hasNextPage);
   }, [
     error,
+    hasNextPage,
     loading,
     records,
     setEmptyRecordGroupById,

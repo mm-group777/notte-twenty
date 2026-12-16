@@ -1,15 +1,13 @@
 import { useRefetchFindManyRecords } from '@/object-record/hooks/useRefetchFindManyRecords';
 import { useFindManyRecordIndexTableParamsWithoutViewPresetFilter } from '@/object-record/record-index/hooks/useFindManyRecordIndexTableParamsWithoutViewPresetFilter';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
-import { RecordListComponentInstanceContext } from '@/object-record/record-list/states/contexts/RecordListComponentInstanceContext';
 import { useListenToEventsForQuery } from '@/sse-db-event/hooks/useListenToEventsForQuery';
-import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 
-export const RecordListSSESubscribeEffect = () => {
-  const recordListId = useAvailableComponentInstanceIdOrThrow(
-    RecordListComponentInstanceContext,
-  );
+type RecordListSSESubscribeEffectProps = { queryId: string };
 
+export const RecordListSSESubscribeEffect = ({
+  queryId,
+}: RecordListSSESubscribeEffectProps) => {
   const { objectNameSingular, objectMetadataItem } =
     useRecordIndexContextOrThrow();
 
@@ -21,8 +19,6 @@ export const RecordListSSESubscribeEffect = () => {
   const { refetchFindManyRecords } = useRefetchFindManyRecords({
     objectMetadataNamePlural: objectMetadataItem.namePlural,
   });
-
-  const queryId = `record-list-${recordListId}`;
 
   useListenToEventsForQuery({
     queryId,

@@ -1,4 +1,7 @@
-import { type WatchQueryFetchPolicy } from '@apollo/client';
+import {
+  type DefaultContext,
+  type WatchQueryFetchPolicy,
+} from '@apollo/client';
 import { useQuery } from '@apollo/client/react';
 import { useEffect } from 'react';
 import {
@@ -34,6 +37,7 @@ export type UseFindManyRecordsParams<T> = ObjectMetadataItemIdentifier &
     recordGqlFields?: RecordGqlFields;
     fetchPolicy?: WatchQueryFetchPolicy;
     shouldIncludeTotalCount?: boolean;
+    queryContext?: DefaultContext;
     withSoftDeleted?: boolean;
   };
 
@@ -49,6 +53,7 @@ export const useFindManyRecords = <T extends ObjectRecord = ObjectRecord>({
   cursorFilter,
   limit = QUERY_DEFAULT_LIMIT_RECORDS,
   shouldIncludeTotalCount,
+  queryContext,
   withSoftDeleted = false,
 }: UseFindManyRecordsParams<T>) => {
   const { objectMetadataItem } = useObjectMetadataItem({
@@ -111,6 +116,7 @@ export const useFindManyRecords = <T extends ObjectRecord = ObjectRecord>({
         ...relationsWithArgumentsVariables,
       },
       fetchPolicy: fetchPolicy,
+      context: queryContext,
       client: apolloCoreClient,
     });
 

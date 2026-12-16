@@ -27,7 +27,7 @@ export const RecordIndexContainerContextStoreNumberOfSelectedRecordsEffect =
       contextStoreTargetedRecordsRuleComponentState,
     );
 
-    const { objectNamePlural } = useRecordIndexContextOrThrow();
+    const { objectNamePlural, recordIndexId } = useRecordIndexContextOrThrow();
 
     const { objectNameSingular } = useObjectNameSingularFromPlural({
       objectNamePlural,
@@ -75,6 +75,9 @@ export const RecordIndexContainerContextStoreNumberOfSelectedRecordsEffect =
 
     const { totalCount } = useFindManyRecords({
       ...findManyRecordsParams,
+      queryContext: {
+        recordIndexQuery: { id: recordIndexId, type: 'selection-count' },
+      },
       recordGqlFields: {
         id: true,
       },

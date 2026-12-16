@@ -5,6 +5,7 @@ import { hasRecordGroupsComponentSelector } from '@/object-record/record-group/s
 import { RecordListBody } from '@/object-record/record-list/components/RecordListBody';
 import { RecordListDragDropProvider } from '@/object-record/record-list/components/RecordListDragDropProvider';
 import { RecordListFieldTooltip } from '@/object-record/record-list/components/RecordListFieldTooltip';
+import { RecordListFilterRelationEffects } from '@/object-record/record-list/components/RecordListFilterRelationEffects';
 import { RecordListRecordGroupsBody } from '@/object-record/record-list/components/RecordListRecordGroupsBody';
 import { RecordListResponsiveFieldsEffect } from '@/object-record/record-list/components/RecordListResponsiveFieldsEffect';
 import { RecordListSSESubscribeEffect } from '@/object-record/record-list/components/RecordListSSESubscribeEffect';
@@ -33,6 +34,8 @@ export const RecordList = () => {
     RecordListComponentInstanceContext,
   );
 
+  const queryId = `record-list-${recordListId}`;
+
   const hasRecordGroups = useAtomComponentSelectorValue(
     hasRecordGroupsComponentSelector,
   );
@@ -44,7 +47,8 @@ export const RecordList = () => {
     <StyledContainer ref={setContainerElement}>
       <RecordListResponsiveFieldsEffect containerElement={containerElement} />
       <RecordSelectionEscapeHotkeyEffect />
-      <RecordListSSESubscribeEffect />
+      <RecordListSSESubscribeEffect queryId={queryId} />
+      <RecordListFilterRelationEffects key={queryId} sourceQueryId={queryId} />
       <RecordIndexRemoveSortingModal />
       <RecordGroupTabsPortalProvider>
         <RecordListFieldTooltip>
