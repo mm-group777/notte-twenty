@@ -95,7 +95,7 @@ export class InboxThreadBulkActionResolver {
   @Mutation(() => Int, {
     description: 'Assigns matching threads and returns the number skipped.',
   })
-  async assignAgentChatThreadsByFilter(
+  async assignInboxThreadsByFilter(
     @Args('filter', { type: () => GraphQLJSON })
     filter: Partial<ObjectRecordFilter>,
     @Args('assigneeWorkspaceMemberId', {
