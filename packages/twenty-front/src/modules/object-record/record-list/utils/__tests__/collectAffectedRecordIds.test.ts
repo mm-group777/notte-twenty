@@ -9,13 +9,13 @@ describe('collectAffectedRecordIds', () => {
       objectNameSingular: 'person',
       action: DatabaseEventAction.UPDATED,
     };
-    const idsByColumn = new Map<string, Set<string>>();
+    const affectedIdsByColumn = new Map<string, Set<string>>();
 
     collectAffectedRecordIds({
-      idsByColumn,
+      affectedIdsByColumn,
       sourceQueryId: 'companies',
       sourceFields: new Set(['updatedAt']),
-      subscriptions: [
+      relationSubscriptions: [
         {
           queryId: 'filtered-people',
           fields: new Set(['city', 'companyId']),
@@ -23,7 +23,7 @@ describe('collectAffectedRecordIds', () => {
           sourceJoinColumns: new Set(['personId']),
         },
       ],
-      events: [
+      objectRecordEvents: [
         {
           queryIds,
           objectRecordEvent: {
@@ -75,7 +75,7 @@ describe('collectAffectedRecordIds', () => {
       ],
     });
 
-    expect(idsByColumn).toEqual(
+    expect(affectedIdsByColumn).toEqual(
       new Map([
         ['id', new Set(['first', 'second', 'third', 'fourth'])],
         ['personId', new Set(['person'])],

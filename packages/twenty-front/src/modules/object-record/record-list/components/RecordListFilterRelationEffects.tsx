@@ -19,8 +19,8 @@ import { createSerialTaskQueuesByKey } from '@/sse-db-event/utils/createSerialTa
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { type ObjectRecordEventWithQueryIds } from '~/generated-metadata/graphql';
 
-const UPDATE_DEBOUNCE_MS = 300;
-const UPDATE_MAX_WAIT_MS = 3000;
+const AFFECTED_ROWS_UPDATE_DEBOUNCE_MS = 300;
+const AFFECTED_ROWS_UPDATE_MAX_WAIT_MS = 3000;
 
 type RecordListFilterRelationEffectsProps = {
   sourceQueryId: string;
@@ -29,46 +29,52 @@ type RecordListFilterRelationEffectsProps = {
 export const RecordListFilterRelationEffects = ({
   sourceQueryId,
 }: RecordListFilterRelationEffectsProps) => {
-  const client = useApolloCoreClient();
+  const apolloCoreClient = useApolloCoreClient();
   const { objectMetadataItem, recordIndexId } = useRecordIndexContextOrThrow();
-  const { filter } = useFindManyRecordIndexTableParams(
+  const { filter: recordIndexFilter } = useFindManyRecordIndexTableParams(
     objectMetadataItem.nameSingular,
   );
   const { objectMetadataItems } = useObjectMetadataItems();
   const objectMetadataItemsByIdMap = useAtomStateValue(
     objectMetadataItemsByIdMapSelector,
   );
-  const dependencies = getRecordFilterRelationDependencies({
-    filter,
+  const filterRelationDependencies = getRecordFilterRelationDependencies({
+    filter: recordIndexFilter,
     objectMetadataItem,
     objectMetadataItemsByIdMap,
   });
 
-  const subscriptions = dependencies.subscriptions.map((subscription) => ({
-    ...subscription,
-    queryId: `${sourceQueryId}-${subscription.objectNameSingular}-${JSON.stringify(subscription.filter)}`,
-  }));
+  const relationSubscriptions = filterRelationDependencies.subscriptions.map(
+    (relationSubscription) => ({
+      ...relationSubscription,
+      queryId: `${sourceQueryId}-${relationSubscription.objectNameSingular}-${JSON.stringify(relationSubscription.filter)}`,
+    }),
+  );
 
   const { refetchAggregateQueriesForObjectMetadataItem } =
     useRefetchAggregateQueriesForObjectMetadataItem();
-  const [pendingIds] = useState(() => new Map<string, Set<string>>());
+  const [pendingAffectedIdsByColumn] = useState(
+    () => new Map<string, Set<string>>(),
+  );
   const [{ enqueue }] = useState(createSerialTaskQueuesByKey);
 
-  const updateList = useDebouncedCallback(
+  const scheduleAffectedRowsUpdate = useDebouncedCallback(
     () => {
-      const idsByColumn = new Map(pendingIds);
-      pendingIds.clear();
+      const affectedIdsByColumn = new Map(pendingAffectedIdsByColumn);
+      pendingAffectedIdsByColumn.clear();
 
       void enqueue({
         key: recordIndexId,
         task: async () => {
-          const recordIndexQueries = [...client.getObservableQueries()].filter(
+          const recordIndexQueries = [
+            ...apolloCoreClient.getObservableQueries(),
+          ].filter(
             (observableQuery) =>
               observableQuery.options.context?.recordIndexQuery?.id ===
               recordIndexId,
           );
 
-          const results = await Promise.allSettled([
+          const updateResults = await Promise.allSettled([
             refetchAggregateQueriesForObjectMetadataItem({
               objectMetadataItem,
             }),
@@ -77,54 +83,59 @@ export const RecordListFilterRelationEffects = ({
               'selection-count'
                 ? observableQuery.refetch()
                 : updateAffectedRecordListRows({
-                    client,
+                    client: apolloCoreClient,
                     observableQuery,
                     objectMetadataItem,
                     objectMetadataItems,
-                    idsByColumn,
+                    affectedIdsByColumn,
                   }),
             ),
           ]);
 
-          for (const result of results) {
-            if (result.status === 'rejected') {
-              captureException(result.reason);
+          for (const updateResult of updateResults) {
+            if (updateResult.status === 'rejected') {
+              captureException(updateResult.reason);
             }
           }
         },
       });
     },
-    UPDATE_DEBOUNCE_MS,
-    { maxWait: UPDATE_MAX_WAIT_MS },
+    AFFECTED_ROWS_UPDATE_DEBOUNCE_MS,
+    { maxWait: AFFECTED_ROWS_UPDATE_MAX_WAIT_MS },
   );
 
   useListenToBrowserEvent<ObjectRecordEventWithQueryIds[]>({
     eventName: SSE_OBJECT_RECORD_EVENTS_NAME,
-    onBrowserEvent: (events) => {
-      if (!isNonEmptyArray(events) || !isNonEmptyArray(subscriptions)) {
+    onBrowserEvent: (objectRecordEvents) => {
+      if (
+        !isNonEmptyArray(objectRecordEvents) ||
+        !isNonEmptyArray(relationSubscriptions)
+      ) {
         return;
       }
 
       collectAffectedRecordIds({
-        events,
+        objectRecordEvents,
         sourceQueryId,
-        sourceFields: dependencies.sourceFields,
-        subscriptions,
-        idsByColumn: pendingIds,
+        sourceFields: filterRelationDependencies.sourceFields,
+        relationSubscriptions,
+        affectedIdsByColumn: pendingAffectedIdsByColumn,
       });
 
-      if (pendingIds.size > 0) {
-        updateList();
+      if (pendingAffectedIdsByColumn.size > 0) {
+        scheduleAffectedRowsUpdate();
       }
     },
   });
 
-  return subscriptions.map(({ queryId, objectNameSingular, filter }) => (
-    <RecordListRelationSubscriptionEffect
-      key={queryId}
-      queryId={queryId}
-      objectNameSingular={objectNameSingular}
-      filter={filter}
-    />
-  ));
+  return relationSubscriptions.map(
+    ({ queryId, objectNameSingular, filter }) => (
+      <RecordListRelationSubscriptionEffect
+        key={queryId}
+        queryId={queryId}
+        objectNameSingular={objectNameSingular}
+        filter={filter}
+      />
+    ),
+  );
 };

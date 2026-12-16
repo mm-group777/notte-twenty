@@ -7,73 +7,78 @@ import {
   type ObjectRecordEventWithQueryIds,
 } from '~/generated-metadata/graphql';
 
-type Subscription = ReturnType<
+type RelationSubscription = ReturnType<
   typeof getRecordFilterRelationDependencies
 >['subscriptions'][number];
 
 export const collectAffectedRecordIds = ({
-  events,
+  objectRecordEvents,
   sourceQueryId,
   sourceFields,
-  subscriptions,
-  idsByColumn,
+  relationSubscriptions,
+  affectedIdsByColumn,
 }: {
-  events: ObjectRecordEventWithQueryIds[];
+  objectRecordEvents: ObjectRecordEventWithQueryIds[];
   sourceQueryId: string;
   sourceFields: ReadonlySet<string>;
-  subscriptions: (Pick<
-    Subscription,
+  relationSubscriptions: (Pick<
+    RelationSubscription,
     'fields' | 'sourceJoinColumns' | 'targetJoinColumns'
   > & { queryId: string })[];
-  idsByColumn: Map<string, Set<string>>;
+  affectedIdsByColumn: Map<string, Set<string>>;
 }) => {
-  const addId = ({ column, id }: { column: string; id: unknown }) => {
+  const addAffectedId = ({ column, id }: { column: string; id: unknown }) => {
     if (!isNonEmptyString(id)) {
       return;
     }
 
-    const ids = idsByColumn.get(column) ?? new Set<string>();
+    const affectedIds = affectedIdsByColumn.get(column) ?? new Set<string>();
 
-    ids.add(id);
-    idsByColumn.set(column, ids);
+    affectedIds.add(id);
+    affectedIdsByColumn.set(column, affectedIds);
   };
 
-  for (const { queryIds, objectRecordEvent } of events) {
+  for (const { queryIds, objectRecordEvent } of objectRecordEvents) {
     const { action, properties, recordId } = objectRecordEvent;
-    const touchesField = (fields: ReadonlySet<string>) =>
-      properties.updatedFields?.some((field) => fields.has(field));
+    const isAnyOfFieldsUpdated = (fields: ReadonlySet<string>) =>
+      properties.updatedFields?.some((updatedField) =>
+        fields.has(updatedField),
+      );
 
     if (
       action === DatabaseEventAction.UPDATED &&
       queryIds.includes(sourceQueryId) &&
-      touchesField(sourceFields)
+      isAnyOfFieldsUpdated(sourceFields)
     ) {
-      addId({ column: 'id', id: recordId });
+      addAffectedId({ column: 'id', id: recordId });
     }
 
-    const subscription = subscriptions.find((item) =>
-      queryIds.includes(item.queryId),
+    const matchingSubscription = relationSubscriptions.find(
+      (relationSubscription) => queryIds.includes(relationSubscription.queryId),
     );
 
     if (
-      !isDefined(subscription) ||
+      !isDefined(matchingSubscription) ||
       (action === DatabaseEventAction.UPDATED &&
-        !touchesField(subscription.fields))
+        !isAnyOfFieldsUpdated(matchingSubscription.fields))
     ) {
       continue;
     }
 
-    for (const column of subscription.sourceJoinColumns) {
-      addId({ column, id: recordId });
+    for (const sourceJoinColumn of matchingSubscription.sourceJoinColumns) {
+      addAffectedId({ column: sourceJoinColumn, id: recordId });
     }
 
-    for (const record of [properties.before, properties.after]) {
-      if (!isPlainObject(record)) {
+    for (const relatedRecordSnapshot of [properties.before, properties.after]) {
+      if (!isPlainObject(relatedRecordSnapshot)) {
         continue;
       }
 
-      for (const column of subscription.targetJoinColumns) {
-        addId({ column: 'id', id: record[column] });
+      for (const targetJoinColumn of matchingSubscription.targetJoinColumns) {
+        addAffectedId({
+          column: 'id',
+          id: relatedRecordSnapshot[targetJoinColumn],
+        });
       }
     }
   }

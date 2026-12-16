@@ -34,7 +34,7 @@ export const RecordList = () => {
     RecordListComponentInstanceContext,
   );
 
-  const queryId = `record-list-${recordListId}`;
+  const recordListQueryId = `record-list-${recordListId}`;
 
   const hasRecordGroups = useAtomComponentSelectorValue(
     hasRecordGroupsComponentSelector,
@@ -47,8 +47,11 @@ export const RecordList = () => {
     <StyledContainer ref={setContainerElement}>
       <RecordListResponsiveFieldsEffect containerElement={containerElement} />
       <RecordSelectionEscapeHotkeyEffect />
-      <RecordListSSESubscribeEffect queryId={queryId} />
-      <RecordListFilterRelationEffects key={queryId} sourceQueryId={queryId} />
+      <RecordListSSESubscribeEffect queryId={recordListQueryId} />
+      <RecordListFilterRelationEffects
+        key={recordListQueryId}
+        sourceQueryId={recordListQueryId}
+      />
       <RecordIndexRemoveSortingModal />
       <RecordGroupTabsPortalProvider>
         <RecordListFieldTooltip>
