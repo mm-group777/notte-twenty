@@ -15,6 +15,8 @@ import {
   isFormulaFieldMetadataType,
   isNonEmptyArray,
 } from 'twenty-shared/utils';
+import { type KeysOfUnion } from 'type-fest';
+import { type z } from 'zod';
 
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import {
@@ -23,6 +25,7 @@ import {
 } from '@/object-metadata/types/FieldMetadataItem';
 import { computeOptionValueFromLabel } from '@/object-metadata/utils/computeOptionValueFromLabel';
 import { isObjectMetadataEligibleAsRelationTarget } from '@/object-metadata/utils/isObjectMetadataEligibleAsRelationTarget';
+import { type selectOptionsSchema } from '@/object-metadata/validation-schemas/selectOptionsSchema';
 import { type SettingsFormAiIntegration } from '@/settings-form-ai/types/SettingsFormAiIntegration';
 import { FIELD_NAME_MAXIMUM_LENGTH } from '@/settings/data-model/constants/FieldNameMaximumLength';
 import { RELATION_TYPES } from '@/settings/data-model/constants/RelationTypes';
@@ -34,12 +37,14 @@ import {
   type FieldTypeSettingsFormAiValues,
 } from '@/settings/data-model/fields/forms/utils/getFieldTypeSettingsFormAi';
 import { isFieldLabelEditable } from '@/settings/data-model/fields/forms/utils/isFieldLabelEditable';
+import { type settingsFieldFormSchema } from '@/settings/data-model/fields/forms/validation-schemas/settingsFieldFormSchema';
 import { isSelectOptionDefaultValue } from '@/settings/data-model/utils/isSelectOptionDefaultValue';
 import {
   FieldMetadataType,
   RelationType,
   SettingsFormAiFormType,
 } from '~/generated-metadata/graphql';
+import { type ExcludeLiteral } from '~/types/ExcludeLiteral';
 
 type FieldBaseSettingsFormAiValues = {
   label: string;
@@ -71,6 +76,26 @@ export type FieldSettingsFormAiValues = FieldBaseSettingsFormAiValues &
   FieldFormulaSettingsFormAiValues &
   FieldRelationSettingsFormAiValues &
   FieldTypeSettingsFormAiValues;
+
+type FieldFormValue =
+  | KeysOfUnion<
+      z.infer<
+        ReturnType<typeof settingsFieldFormSchema>['def']['left' | 'right']
+      >
+    >
+  | `options.${keyof z.infer<typeof selectOptionsSchema>[number]}`;
+
+type FieldFormValueNotFilledByAi =
+  | 'type'
+  | 'name'
+  | 'isLabelSyncedWithName'
+  | 'isUnique'
+  | 'formulaEvaluation'
+  | 'options.id'
+  | 'options.position'
+  | 'options.description'
+  | 'options.isActive'
+  | 'options.applicationId';
 
 type ExistingFieldMetadataItem = Pick<
   FieldMetadataItem,
@@ -422,7 +447,7 @@ export const buildFieldSettingsFormAiIntegration = ({
         ({ id }) => id === update.targetObject,
       );
 
-      onUpdate({
+      const fieldUpdate = {
         ...(isLabelEditable &&
           isString(update.label) && { label: update.label }),
         ...(isString(update.icon) && { icon: update.icon }),
@@ -458,7 +483,19 @@ export const buildFieldSettingsFormAiIntegration = ({
             iconOnDestination: update.iconOnDestination,
           }),
         ...typeSettingsFormAi?.toFormValues(update),
-      });
+      };
+
+      onUpdate(
+        fieldUpdate satisfies Record<
+          ExcludeLiteral<
+            FieldFormValue,
+            | FieldFormValueNotFilledByAi
+            | keyof typeof fieldUpdate
+            | `options.${keyof SettingsFormAiListItem}`
+          >,
+          unknown
+        >,
+      );
     },
   };
 };
