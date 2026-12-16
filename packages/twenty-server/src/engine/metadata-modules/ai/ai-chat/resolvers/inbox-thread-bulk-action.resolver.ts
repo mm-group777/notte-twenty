@@ -68,14 +68,15 @@ export class InboxThreadBulkActionResolver {
         assertValidInboxSnoozeTimeOrThrow({ action, snoozedUntil });
 
         if (target === InboxActionTarget.CHANNEL) {
-          await this.triageService.applyToChannelCopies({
+          const updatedCount = await this.triageService.applyToChannelCopies({
             authContext,
             threadIds,
             action,
             snoozedUntil,
+            shouldSkipIneligibleThreads: true,
           });
 
-          return 0;
+          return threadIds.length - updatedCount;
         }
 
         const participants = await this.triageService.updateInboxState({
