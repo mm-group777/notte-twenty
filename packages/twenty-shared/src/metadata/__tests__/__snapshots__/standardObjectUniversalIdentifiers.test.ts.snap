@@ -3723,6 +3723,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       "position": {
         "universalIdentifier": "e7dcf2c0-dc89-525e-93a7-720034d8ec0e",
       },
+      "preferredChannel": {
+        "universalIdentifier": "23f96b42-4ae0-4b8b-8e55-edc51384865f",
+      },
       "searchVector": {
         "universalIdentifier": "efe6cbc6-1c6e-5a6e-91c9-17142d3bd947",
       },
@@ -3778,6 +3781,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
           },
           "phones": {
             "universalIdentifier": "565f0a13-140e-5c59-86b1-7d0ebd18e9dd",
+          },
+          "preferredChannel": {
+            "universalIdentifier": "1884a55d-7083-54a7-a135-138a42b9f8b1",
           },
         },
       },
@@ -3858,6 +3864,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
           },
           "pointOfContactForOpportunities": {
             "universalIdentifier": "27f019c1-61a2-5ba3-b99a-d5049b2935ee",
+          },
+          "preferredChannel": {
+            "universalIdentifier": "cbd14927-ff6b-51ec-adaa-ebddb7fe3e6c",
           },
           "taskTargets": {
             "universalIdentifier": "4a7edd5d-9a49-51a7-9d38-65da20dcf64a",

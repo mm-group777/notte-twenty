@@ -255,6 +255,67 @@ export const buildPersonStandardFlatFieldMetadatas = ({
     twentyStandardApplicationId,
     now,
   }),
+  preferredChannel: createStandardFieldFlatMetadata({
+    objectName,
+    workspaceId,
+    context: {
+      fieldName: 'preferredChannel',
+      type: FieldMetadataType.SELECT,
+      label: i18nLabel(
+        msg({ message: `Canale preferito`, context: 'fieldMetadata.label' }),
+      ),
+      description: i18nLabel(
+        msg({
+          message: `Canale preferito per contattare la persona`,
+          context: 'fieldMetadata.description',
+        }),
+      ),
+      icon: 'IconMessageCircle',
+      isNullable: true,
+      options: [
+        {
+          id: 'acaec520-1feb-44ea-afcd-429d2a3fb01c',
+          value: 'EMAIL',
+          label: i18nLabel(
+            msg({ message: `Email`, context: 'fieldMetadata.label' }),
+          ),
+          position: 0,
+          color: 'blue',
+        },
+        {
+          id: 'a9e56e15-dbff-4e40-aa16-e00579280501',
+          value: 'PHONE',
+          label: i18nLabel(
+            msg({ message: `Telefono`, context: 'fieldMetadata.label' }),
+          ),
+          position: 1,
+          color: 'green',
+        },
+        {
+          id: '083b8d6c-3f16-467b-8456-4ab84bf5cf4d',
+          value: 'WHATSAPP',
+          label: i18nLabel(
+            msg({ message: `WhatsApp`, context: 'fieldMetadata.label' }),
+          ),
+          position: 2,
+          color: 'turquoise',
+        },
+        {
+          id: '293f8c7f-23d0-4bb8-af9c-15bb431673f9',
+          value: 'LINKEDIN',
+          label: i18nLabel(
+            msg({ message: `LinkedIn`, context: 'fieldMetadata.label' }),
+          ),
+          position: 3,
+          color: 'purple',
+        },
+      ],
+    },
+    standardObjectMetadataRelatedEntityIds,
+    dependencyFlatEntityMaps,
+    twentyStandardApplicationId,
+    now,
+  }),
   //deprecated
   avatarUrl: createStandardFieldFlatMetadata({
     objectName,

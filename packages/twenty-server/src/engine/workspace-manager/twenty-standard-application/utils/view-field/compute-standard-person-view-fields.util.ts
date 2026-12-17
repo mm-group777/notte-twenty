@@ -109,6 +109,18 @@ export const computeStandardPersonViewFields = (
         size: 150,
       },
     }),
+    allPeoplePreferredChannel: createStandardViewFieldFlatMetadata({
+      ...args,
+      objectName: 'person',
+      context: {
+        viewName: 'allPeople',
+        viewFieldName: 'preferredChannel',
+        fieldName: 'preferredChannel',
+        position: 8,
+        isVisible: true,
+        size: 150,
+      },
+    }),
 
     personRecordPageFieldsEmails: createStandardViewFieldFlatMetadata({
       ...args,
@@ -136,6 +148,21 @@ export const computeStandardPersonViewFields = (
         viewFieldGroupName: 'general',
       },
     }),
+    personRecordPageFieldsPreferredChannel: createStandardViewFieldFlatMetadata(
+      {
+        ...args,
+        objectName: 'person',
+        context: {
+          viewName: 'personRecordPageFields',
+          viewFieldName: 'preferredChannel',
+          fieldName: 'preferredChannel',
+          position: 2,
+          isVisible: true,
+          size: 150,
+          viewFieldGroupName: 'general',
+        },
+      },
+    ),
     personRecordPageFieldsPointOfContactForOpportunities:
       createStandardViewFieldFlatMetadata({
         ...args,

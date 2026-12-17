@@ -1116,6 +1116,7 @@ export const STANDARD_OBJECTS = {
           'createdAt',
           'jobTitle',
           'linkedinLink',
+          'preferredChannel',
         ],
       }),
       personRecordPageFields: buildStandardObjectRecordPageFieldsView({
@@ -1124,6 +1125,7 @@ export const STANDARD_OBJECTS = {
         viewFieldNames: [
           'emails',
           'phones',
+          'preferredChannel',
           'company',
           'jobTitle',
           'linkedinLink',

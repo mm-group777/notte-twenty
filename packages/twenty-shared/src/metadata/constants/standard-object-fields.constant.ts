@@ -1433,6 +1433,9 @@ export const STANDARD_OBJECT_FIELDS = {
     },
     jobTitle: { universalIdentifier: '20202020-b0d0-415a-bef9-640a26dacd9b' },
     phones: { universalIdentifier: '20202020-0638-448e-8825-439134618022' },
+    preferredChannel: {
+      universalIdentifier: '23f96b42-4ae0-4b8b-8e55-edc51384865f',
+    },
     avatarUrl: {
       universalIdentifier: '20202020-b8a6-40df-961c-373dc5d2ec21',
     },
